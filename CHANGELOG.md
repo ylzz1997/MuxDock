@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.0.17
+
+- Keep fullwidth CJK punctuation aligned with the terminal grid so characters at the right edge of long lines remain visible.
+
 ## 0.0.16
 
 - Add MuxDock for iTerm2: a Toolbelt sidebar that opens and reuses native terminal tabs. The separate Node.js package includes Apple Silicon and Intel bindings and requires no Python interpreter.

@@ -297,6 +297,10 @@ button:focus-visible,
 
 .xterm {
   height: 100%;
+  /* Keep xterm's repeated-character width probes and its rendered rows on
+     the same grid, including fullwidth punctuation and mixed CJK/Latin text. */
+  text-spacing-trim: space-all;
+  text-autospace: no-autospace;
   /* Fill the space below complete rows without shifting the character grid. */
   background-color: var(--vscode-terminal-background, var(--vscode-panel-background, #181818));
 }

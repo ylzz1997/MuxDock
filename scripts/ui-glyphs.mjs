@@ -8,13 +8,26 @@ export async function checkTerminalGlyphs({ frame, page, cli, until, updateSetti
   const prompt = 'GLYPH_PROMPT (base) hyl@MacBook-Pro \ue0b0 ~ \ue0b0';
   const output = `\x1b[0mGLYPH_PROMPT (base) \x1b[40mhyl@MacBook-Pro \x1b[34m\ue0b0\x1b[37;44m ~ \x1b[0;34m\ue0b0\x1b[0m\r\nGLYPH_SYMBOLS ${symbols}\r\nGLYPH_TEXT 中文 😀 café\r\nGLYPH_ALIGN \x1b[48;2;36;114;200m  \x1b[0m \x1b[38;2;36;114;200m\ue0b0\x1b[0m \x1b[38;2;36;114;200m\ue0b2\x1b[0m\r\n`;
   const script = path.resolve('.test-results/glyph-output.py');
-  await writeFile(script, `import sys\nsys.stdout.write(${JSON.stringify(output)})\nsys.stdout.flush()\n`);
+  // End exactly at the PTY's right margin after several isolated fullwidth marks.
+  const cols = Number(cli(['display-message', '-p', '-t', 'my-project:logs', '#{pane_width}']).trim());
+  const prefix = 'CJK ';
+  const available = cols - prefix.length - 2;
+  const edgeLine = prefix + '文，A字。'.repeat(Math.floor(available / 9)) + '.'.repeat(available % 9);
+  const edgeOutput = `${edgeLine}\x1b[31m界\x1b[0m续\r\n`;
+  await writeFile(script, `import sys\nsys.stdout.write(${JSON.stringify(edgeOutput + output)})\nsys.stdout.flush()\n`);
   cli(['send-keys', '-t', 'my-project:logs', '-l', `python3 '${script.replaceAll("'", "'\\''")}'`]);
   cli(['send-keys', '-t', 'my-project:logs', 'Enter']);
   const rows = frame.locator('.terminal-instance:not([hidden]) .xterm-rows > div');
   await until(async () => (await rows.allTextContents()).includes(prompt));
   assert.ok((await rows.allTextContents()).includes(`GLYPH_SYMBOLS ${symbols}`), 'PTY and terminal buffer must preserve the original symbol code points');
   assert.ok((await rows.allTextContents()).includes('GLYPH_TEXT 中文 😀 café'), 'Mixed Unicode output must stay intact');
+  const edgeRow = rows.filter({ hasText: edgeLine + '界' }).last();
+  const edge = await edgeRow.locator('span').filter({ hasText: /^界$/ }).evaluate(cell => ({
+    rightGap: cell.parentElement.getBoundingClientRect().right - cell.getBoundingClientRect().right,
+    nextLine: cell.parentElement.nextElementSibling?.textContent.trimEnd()
+  }));
+  assert.ok(Math.abs(edge.rightGap) <= 1, `Last CJK cell must align with the grid edge (gap ${edge.rightGap}px)`);
+  assert.equal(edge.nextLine, '续', 'The next wide character must wrap intact');
 
   const reports = [];
   const alignment = async label => {
