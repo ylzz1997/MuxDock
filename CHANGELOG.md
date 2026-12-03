@@ -1,8 +1,13 @@
 # Changelog
 
-## 0.0.17
+## 0.0.18
 
 - Keep fullwidth CJK punctuation aligned with the terminal grid so characters at the right edge of long lines remain visible.
+
+## 0.0.17
+
+- Prevent tmux-windows 3.6a from crashing when an app such as Codex draws a terminal hyperlink. MuxDock disables the affected hyperlink, clipboard and cursor-color forwarding capabilities for its connections to this version.
+- Publish the VS Code extension to Visual Studio Marketplace and Open VSX and the `muxdock-iterm2` package to npm through the release workflow. GitHub Releases continue to provide both packages and their checksums.
 
 ## 0.0.16
 
